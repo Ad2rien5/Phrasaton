@@ -17,3 +17,6 @@ venv.bak/
 # vscode
 .vscode
 ./.vscode
+
+# Test
+.pytest_cache
