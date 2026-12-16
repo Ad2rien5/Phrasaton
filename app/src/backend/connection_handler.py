@@ -2,6 +2,7 @@ import os
 import yaml
 
 from pathlib import Path
+from app.src.exceptions.connection_handler_error import ConnectionHandlerError
 
 import polars as pl
 
@@ -21,7 +22,7 @@ class ConnectionHandler:
             
             cls._instance._db_path = Path(config['database']['connections_db']['file_path'])
             cls._instance._db_path.parent.mkdir(parents=True, exist_ok=True)
-            
+
         return cls._instance
 
     def _set_df(self) -> None:
@@ -29,10 +30,26 @@ class ConnectionHandler:
             return
         self._connection_df = pl.read_parquet(self._db_path)
 
-    def add(self, connection: list[str]) -> None:
-        pass
+    def init_db(self, connections: list[list[int]]) -> None:
 
-    def init_db(self, connections: list[list[str]]) -> None:
+        if self._connection_df :
+            raise ConnectionHandlerError("DB Connections already initialized")
+        if self._db_path.exists():
+            raise ConnectionHandlerError("DB already exists")
+
+        schema = {
+            "id_word1": pl.Int64,
+            "id_word2": pl.Int64,
+        }
+
+        (
+            pl
+            .DataFrame(connections, schema=schema)
+            .with_columns(pl.lit(1).alias("nb_occurrence"))
+            .to_parquet(self._db_path)
+        )
+
+    def add(self, connection: list[str]) -> None:
         pass
 
     def get_total_occ(self, id1: int, id2: int = None) -> int:
