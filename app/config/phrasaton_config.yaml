@@ -1,0 +1,5 @@
+database:
+  connections_db:
+    file_path:  app/db/connections.parquet
+  words:
+    file_path: app/db/words.parquet

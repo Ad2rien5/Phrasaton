@@ -1,3 +1,5 @@
 numpy
 pandas
 polars
+pytest
+pyyaml
