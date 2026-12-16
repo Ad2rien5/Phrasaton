@@ -11,6 +11,7 @@ class ConnectionHandler:
     _instance = None
     _db_path = None
     _connection_df = None
+    higher_df_usage = False # if the df is used by another process
 
     def __new__(cls):
         if cls._instance is None:
@@ -29,6 +30,12 @@ class ConnectionHandler:
         if self._connection_df:
             return
         self._connection_df = pl.read_parquet(self._db_path)
+
+    def _unset_df(self, update= False) -> None:
+        if not self.higher_df_usage:
+            if update:
+                self._connection_df.to_parquet(self._db_path)
+            self._connection_df = None
 
     def init_db(self, connections: list[list[int]]) -> None:
 
@@ -49,8 +56,29 @@ class ConnectionHandler:
             .to_parquet(self._db_path)
         )
 
-    def add(self, connection: list[str]) -> None:
-        pass
+    def add(self, connection: list[int]) -> None:
+        self._set_df()
+        pattern = pl.col("id_word1") == connection[0] & pl.col("id_word2") == connection[1]
+
+        if self._connection_df.filter(pattern).is_empty():
+            self._connection_df = pl.concat(
+                pl.DataFrame({
+                    "id_word1": connection[0],
+                    "id_word2": connection[1],
+                    "nb_occurrence": 1
+                })
+            )
+        else:
+            self._connection_df = self._connection_df.with_columns(
+                pl.when(pattern)
+                .then(pl.col("nb_occurrence") + 1)
+                .otherwise(pl.col("nb_occurrence"))
+                .alias("nb_occurrence")
+            )
+
+        self._unset_df(True)
+
+
 
     def get_total_occ(self, id1: int, id2: int = None) -> int:
         pass
