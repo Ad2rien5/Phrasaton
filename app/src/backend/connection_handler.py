@@ -81,7 +81,22 @@ class ConnectionHandler:
 
 
     def get_total_occ(self, id1: int, id2: int = None) -> int:
-        pass
+        self._set_df()
+
+        if id2 is None:
+            result = self._connection_df.select(
+                nb=pl.when(pl.col("id_word1") == id1).then(pl.col("nb_occurrence")).otherwise(0)
+            ).sum().item()
+        else:
+            result = self._connection_df.select(
+                nb=(
+                    pl.when(pl.col("id_word1") == id1 & pl.col("id_word2") == id2)
+                    .then(pl.col("nb_occurrence"))
+                    .otherwise(0)
+                )
+            ).sum().item()
+        self._unset_df()
+        return result
 
     def remove_by_word(self, idw: int) -> int:
         pass
