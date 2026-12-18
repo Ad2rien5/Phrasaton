@@ -116,7 +116,17 @@ class ConnectionHandler:
 
 
     def amplify(self, ids: list[int], amount: int = 1) -> None:
-        pass
+        self._set_df()
+
+        pattern = pl.col("id_word1").is_in(ids) & pl.col("id_word2").is_in(ids)
+        self._connection_df = self._connection_df.with_columns(
+            pl.when(pattern)
+            .then(pl.col("nb_occurrence") + amount)
+            .otherwise(pl.col("nb_occurrence"))
+            .alias("nb_occurrence")
+        )
+
+        self._unset_df(False)
 
     def get_path(self, start: int, end: int) -> list[str]:
         pass
