@@ -79,7 +79,6 @@ class ConnectionHandler:
         self._unset_df(True)
 
 
-
     def get_total_occ(self, id1: int, id2: int = None) -> int:
         self._set_df()
 
@@ -99,9 +98,24 @@ class ConnectionHandler:
         return result
 
     def remove_by_word(self, idw: int) -> int:
-        pass
+        self._set_df()
 
-    def amplify(self, ids: list[int]) -> None:
+        pattern = pl.col("id_word1") != idw & pl.col("id_word2") != idw
+        anti_patern = pl.col("id_word1") != idw & pl.col("id_word2") != idw
+        nb_occurrence = (
+            self._connection_df
+            .filter(anti_patern)
+            .select(pl.col("id_word1"))
+            .count()
+            .item()
+        )
+        self._connection_df = self._connection_df.filter(pattern)
+
+        self._unset_df(False)
+        return nb_occurrence
+
+
+    def amplify(self, ids: list[int], amount: int = 1) -> None:
         pass
 
     def get_path(self, start: int, end: int) -> list[str]:
