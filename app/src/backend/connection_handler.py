@@ -1,10 +1,10 @@
 import os
 import yaml
+import polars as pl
 
 from pathlib import Path
-from app.src.exceptions.connection_handler_error import ConnectionHandlerError
 
-import polars as pl
+from app.src.exceptions.connection_handler_error import ConnectionHandlerError
 
 
 class ConnectionHandler:
