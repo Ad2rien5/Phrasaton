@@ -5,6 +5,7 @@ import polars as pl
 from pathlib import Path
 
 from app.src.exceptions.connection_handler_error import ConnectionHandlerError
+from app.src.tools.dijkstra import dijkstra
 
 
 class ConnectionHandler:
@@ -12,6 +13,7 @@ class ConnectionHandler:
     _db_path = None
     _connection_df = None
     higher_df_usage = False # if the df is used by another process
+    weight_updated = False # is the weight updated?
 
     def __new__(cls):
         if cls._instance is None:
@@ -53,6 +55,7 @@ class ConnectionHandler:
             pl
             .DataFrame(connections, schema=schema)
             .with_columns(pl.lit(1).alias("nb_occurrence"))
+            .with_columns(pl.lit(0.0).alias("weight"))
             .to_parquet(self._db_path)
         )
 
@@ -65,7 +68,8 @@ class ConnectionHandler:
                 pl.DataFrame({
                     "id_word1": connection[0],
                     "id_word2": connection[1],
-                    "nb_occurrence": 1
+                    "nb_occurrence": 1,
+                    "weight": 1.0,
                 })
             )
         else:
@@ -75,6 +79,7 @@ class ConnectionHandler:
                 .otherwise(pl.col("nb_occurrence"))
                 .alias("nb_occurrence")
             )
+            self.weight_updated = False
 
         self._unset_df(True)
 
@@ -125,8 +130,40 @@ class ConnectionHandler:
             .otherwise(pl.col("nb_occurrence"))
             .alias("nb_occurrence")
         )
+        self.weight_updated = False
 
         self._unset_df(False)
 
     def get_path(self, start: int, end: int) -> list[str]:
-        pass
+        self._set_df()
+
+        if not self.weight_updated:
+            self._connection_df = self._connection_df.with_columns(
+                pl.then(1 / pl.col("nb_occurrence"))
+                .alias("weight")
+            )
+            self.weight_updated = True
+
+        graph = {}
+
+        edges = self._connection_df.select(
+            ["objet1", "objet2", "weight"]
+        ).iter_rows()
+
+        for objet1, objet2, weight in edges:
+
+            # Init nods
+            if objet1 not in graph:
+                graph[objet1] = {}
+
+            if objet2 not in graph:
+                graph[objet2] = {}
+
+            # add connection
+            graph[objet1][objet2] = weight
+
+        del edges
+        self._unset_df()
+
+        result = dijkstra(graph, start, end)
+        return result
