@@ -1,5 +1,4 @@
 import heapq
-import math
 
 import numpy as np
 from scipy.sparse.csgraph import dijkstra
