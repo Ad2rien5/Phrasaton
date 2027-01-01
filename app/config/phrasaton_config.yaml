@@ -1,3 +1,7 @@
+phrasaton: 
+  # classic -> Hand made dijsktra / quick -> Scipy
+  algorithm:  classic
+
 database:
   connections_db:
     file_path:  app/db/connections.parquet

@@ -1,17 +1,22 @@
 import os
-import yaml
+import numpy as np
 import polars as pl
+import yaml
 
 from pathlib import Path
+from scipy.sparse import csr_matrix
 
 from app.src.exceptions.connection_handler_error import ConnectionHandlerError
-from app.src.tools.dijkstra import dijkstra
+from app.src.exceptions.configuration_error import ConfigurationError
+from app.src.tools import dijkstra
 
 
 class ConnectionHandler:
     _instance = None
     _db_path = None
+    _path_algo = None
     _connection_df = None
+    _matrix = None
     higher_df_usage = False # if the df is used by another process
     weight_updated = False # is the weight updated?
 
@@ -22,13 +27,19 @@ class ConnectionHandler:
             
             with open(config_path, 'r') as file:
                 config = yaml.safe_load(file)
-            
+
             cls._instance._db_path = Path(config['database']['connections_db']['file_path'])
             cls._instance._db_path.parent.mkdir(parents=True, exist_ok=True)
+
+            if config['phrasaton']['algorithm'] not in ['classic', 'quick']:
+                raise ConfigurationError("The algorithm must be either 'classic' or 'quick'.")
+            cls._instance._path_algo = config['phrasaton']['algorithm']
 
         return cls._instance
 
     def _set_df(self) -> None:
+        self._matrix = None
+
         if self._connection_df:
             return
         self._connection_df = pl.read_parquet(self._db_path)
@@ -135,35 +146,39 @@ class ConnectionHandler:
         self._unset_df(False)
 
     def get_path(self, start: int, end: int) -> list[str]:
-        self._set_df()
 
-        if not self.weight_updated:
-            self._connection_df = self._connection_df.with_columns(
-                pl.then(1 / pl.col("nb_occurrence"))
-                .alias("weight")
+        if not self._matrix:
+
+            self._set_df()
+
+            if not self.weight_updated:
+                self._connection_df = self._connection_df.with_columns(
+                    pl.then(1 / pl.col("nb_occurrence"))
+                    .alias("weight")
+                )
+                self.weight_updated = True
+
+            rows = self._connection_df["id_word1"].to_numpy()
+            cols = self._connection_df["id_word1"].to_numpy()
+            weights = self._connection_df["weight"].to_numpy()
+            size = self._connection_df.shape[0]
+            self._unset_df()
+
+            if np.any(weights < 0):
+                raise ConnectionHandlerError("Weight can't be negative or null")
+
+            self._matrix = csr_matrix(
+                (
+                    weights.astype(np.float32),
+                    (
+                        rows.astype(np.int32),
+                        cols.astype(np.int32)
+                    )
+                ),
+                shape=(size, size),
+                dtype=np.float32
             )
-            self.weight_updated = True
 
-        graph = {}
-
-        edges = self._connection_df.select(
-            ["objet1", "objet2", "weight"]
-        ).iter_rows()
-
-        for objet1, objet2, weight in edges:
-
-            # Init nods
-            if objet1 not in graph:
-                graph[objet1] = {}
-
-            if objet2 not in graph:
-                graph[objet2] = {}
-
-            # add connection
-            graph[objet1][objet2] = weight
-
-        del edges
-        self._unset_df()
-
-        result = dijkstra(graph, start, end)
-        return result
+        if self._path_algo == 'quick':
+            return dijkstra.quick_dijkstra(self._matrix, start, end)
+        return dijkstra.classic_dijkstra(self._matrix, start, end)

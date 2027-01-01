@@ -4,3 +4,4 @@ pandas
 polars
 pytest
 pyyaml
+scipy
