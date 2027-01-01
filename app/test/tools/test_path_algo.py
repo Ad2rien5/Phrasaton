@@ -81,8 +81,8 @@ def test_shortest_path(
     for algorithm in algorithms:
         path, distance = algorithm(graph, start, end)
 
-        assert path == expected_path
-        assert distance == pytest.approx(expected_distance)
+        assert path == expected_path, f"algo: {algorithm}, \npath: {path}, \nexpected: {expected_path}"
+        assert distance == pytest.approx(expected_distance), f"algo: {algorithm}, \npath: {path}, \nexpected: {expected_path}"
 
 
 def test_same_start_and_end(graph, algorithms):
@@ -92,8 +92,8 @@ def test_same_start_and_end(graph, algorithms):
     for algorithm in algorithms:
         path, distance = algorithm(graph, 2, 2)
 
-        assert path == [2]
-        assert distance == pytest.approx(0.0)
+        assert path == [2], f"algo: {algorithm}, \npath: {path}"
+        assert distance == pytest.approx(0.0), f"algo: {algorithm}, \npath: {path}"
 
 
 def test_no_path(disconnected_graph, algorithms):
@@ -123,8 +123,8 @@ def test_directed_graph(algorithms):
     for algorithm in algorithms:
         path, distance = algorithm(graph, 0, 1)
 
-        assert path == [0, 1]
-        assert distance == pytest.approx(3.0)
+        assert path == [0, 1], f"algo: {algorithm}, \npath: {path}, \nexpected: {[0, 1]}"
+        assert distance == pytest.approx(3.0), f"algo: {algorithm}, \ndistance: {distance}, \nexpected: {pytest.approx(3.0)}"
 
         with pytest.raises(PathAlgoError, match="No path found"):
             algorithm(graph, 1, 0)
@@ -148,8 +148,8 @@ def test_float_weights(algorithms):
     for algorithm in algorithms:
         path, distance = algorithm(graph, 0, 2)
 
-        assert path == [0, 1, 2]
-        assert distance == pytest.approx(0.3)
+        assert path == [0, 1, 2], f"algo: {algorithm}, \npath: {path}, \nexpected: {[0, 1, 2]}"
+        assert distance == pytest.approx(0.3), f"algo: {algorithm}, \ndistance: {distance}, \nexpected: {pytest.approx(3.0)}"
 
 
 def test_choose_shortest_among_multiple_paths(algorithms):
@@ -176,8 +176,8 @@ def test_choose_shortest_among_multiple_paths(algorithms):
     for algorithm in algorithms:
         path, distance = algorithm(graph, 0, 3)
 
-        assert path == [0, 2, 3]
-        assert distance == pytest.approx(5.0)
+        assert path == [0, 2, 3], f"algo: {algorithm}, \npath: {path}, \nexpected: {[0, 2, 3]}"
+        assert distance == pytest.approx(5.0), f"algo: {algorithm}, \ndistance: {distance}, \nexpected: {pytest.approx(5.0)}"
 
 
 def test_revisit_node_with_better_distance(algorithms):
@@ -201,8 +201,8 @@ def test_revisit_node_with_better_distance(algorithms):
     for algorithm in algorithms:
         path, distance = algorithm(graph, 0, 1)
 
-        assert path == [0, 2, 1]
-        assert distance == pytest.approx(3.0)
+        assert path == [0, 2, 1], f"algo: {algorithm}, \npath: {path}, \nexpected: {[0, 2, 1]}"
+        assert distance == pytest.approx(3.0), f"algo: {algorithm}, \ndistance: {distance}, \nexpected: {pytest.approx(3.0)}"
 
 
 def test_graph_with_zero_weight(algorithms):
@@ -223,5 +223,5 @@ def test_graph_with_zero_weight(algorithms):
     for algorithm in algorithms:
         path, distance = algorithm(graph, 0, 2)
 
-        assert path == [0, 1, 2]
-        assert distance == pytest.approx(2.0)
+        assert path == [0, 1, 2], f"algo: {algorithm}, \npath: {path}, \nexpected: {[0, 2, 1]}"
+        assert distance == pytest.approx(2.0), f"algo: {algorithm}, \ndistance: {distance}, \nexpected: {pytest.approx(2.0)}"
