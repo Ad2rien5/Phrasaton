@@ -87,8 +87,7 @@ def test_shortest_path(
 
 def test_same_start_and_end(graph, algorithms):
     """
-    Le chemin d'un nœud vers lui-même doit être [start]
-    et sa distance doit être nulle.
+    Same start and end check
     """
     for algorithm in algorithms:
         path, distance = algorithm(graph, 2, 2)
@@ -99,8 +98,7 @@ def test_same_start_and_end(graph, algorithms):
 
 def test_no_path(disconnected_graph, algorithms):
     """
-    Vérifie qu'une exception est levée lorsqu'aucun chemin
-    n'existe entre les deux nœuds.
+    No possible path check
     """
     for algorithm in algorithms:
         with pytest.raises(PathAlgoError, match="No path found"):
@@ -109,7 +107,7 @@ def test_no_path(disconnected_graph, algorithms):
 
 def test_directed_graph(algorithms):
     """
-    Vérifie que les algorithmes respectent le sens des arcs.
+    Oriented graph check
     """
     graph = csr_matrix(
         (
