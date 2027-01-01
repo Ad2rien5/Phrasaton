@@ -8,7 +8,7 @@ from scipy.sparse import csr_matrix
 
 from app.src.exceptions.connection_handler_error import ConnectionHandlerError
 from app.src.exceptions.configuration_error import ConfigurationError
-from app.src.tools import dijkstra
+from app.src.tools import path_algo
 
 
 class ConnectionHandler:

@@ -2,7 +2,7 @@ import heapq
 import numpy as np
 
 from scipy.sparse.csgraph import dijkstra
-from app.src.exceptions.dijkstra_error import DijkstraError
+from app.src.exceptions.path_algo_error import PathAlgoError
 
 
 def quick_dijkstra(matrix, start: int, end: int) -> (list[int], float):
@@ -28,7 +28,7 @@ def quick_dijkstra(matrix, start: int, end: int) -> (list[int], float):
     distance = distances[end]
 
     if not np.isfinite(distance):
-        raise DijkstraError("No path found")
+        raise PathAlgoError("No path found")
 
     path = []
     current = end
@@ -38,7 +38,7 @@ def quick_dijkstra(matrix, start: int, end: int) -> (list[int], float):
         current = predecessors[current]
 
         if current < 0:
-            raise DijkstraError("No path found")
+            raise PathAlgoError("No path found")
 
     path.append(start)
     path.reverse()
@@ -101,7 +101,7 @@ def classic_dijkstra(matrix, start: int, end: int) -> (list[int], float):
                 )
 
     if not np.isfinite(distances[end]):
-        raise DijkstraError("No path found")
+        raise PathAlgoError("No path found")
 
     path = []
     current = end

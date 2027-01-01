@@ -1,5 +1,5 @@
-class DijkstraError(Exception):
-    """Exception raised the class Dijkstra"""
+class PathAlgoError(Exception):
+    """Exception raised a function inside PathAlgo file"""
 
     def __init__(self, message):
         self.message = message
