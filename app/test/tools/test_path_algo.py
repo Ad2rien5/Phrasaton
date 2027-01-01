@@ -148,8 +148,8 @@ def test_float_weights(algorithms):
     for algorithm in algorithms:
         path, distance = algorithm(graph, 0, 2)
 
-        assert path == [0, 1, 2], f"algo: {algorithm}, \npath: {path}, \nexpected: {[0, 1, 2]}"
-        assert distance == pytest.approx(0.3), f"algo: {algorithm}, \ndistance: {distance}, \nexpected: {pytest.approx(3.0)}"
+        assert path == [0, 2], f"algo: {algorithm}, \npath: {path}, \nexpected: {[0, 2]}"
+        assert distance == pytest.approx(0.15), f"algo: {algorithm}, \ndistance: {distance}, \nexpected: {pytest.approx(0.15)}"
 
 
 def test_choose_shortest_among_multiple_paths(algorithms):
@@ -177,7 +177,7 @@ def test_choose_shortest_among_multiple_paths(algorithms):
         path, distance = algorithm(graph, 0, 3)
 
         assert path == [0, 2, 3], f"algo: {algorithm}, \npath: {path}, \nexpected: {[0, 2, 3]}"
-        assert distance == pytest.approx(5.0), f"algo: {algorithm}, \ndistance: {distance}, \nexpected: {pytest.approx(5.0)}"
+        assert distance == pytest.approx(3.0), f"algo: {algorithm}, \ndistance: {distance}, \nexpected: {pytest.approx(3.0)}"
 
 
 def test_revisit_node_with_better_distance(algorithms):

@@ -1,4 +1,5 @@
 import heapq
+import math
 
 import numpy as np
 from scipy.sparse.csgraph import dijkstra
@@ -59,9 +60,9 @@ def classic_dijkstra(matrix, start: int, end: int) -> (list[int], float):
     """
     copy_matrix = matrix
 
-    distances = np.full(copy_matrix.size, np.inf, dtype=np.float64)
+    distances = np.full(copy_matrix.shape[0], np.inf, dtype=np.float64)
     distances[start] = 0.0
-    previous = np.full(copy_matrix.size, -1, dtype=np.int32)
+    previous = np.full(copy_matrix.shape[0], -1, dtype=np.int32)
 
     queue = [(0, start)]
 
@@ -106,7 +107,7 @@ def classic_dijkstra(matrix, start: int, end: int) -> (list[int], float):
         current = previous[current]
 
         if current < 0:
-            return None, float("inf")
+            raise PathAlgoError("No path found")
 
     path.append(start)
     path.reverse()
