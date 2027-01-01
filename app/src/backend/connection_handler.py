@@ -1,13 +1,13 @@
 import os
+from pathlib import Path
+
 import numpy as np
 import polars as pl
 import yaml
-
-from pathlib import Path
 from scipy.sparse import csr_matrix
 
-from app.src.exceptions.connection_handler_error import ConnectionHandlerError
 from app.src.exceptions.configuration_error import ConfigurationError
+from app.src.exceptions.connection_handler_error import ConnectionHandlerError
 from app.src.tools import path_algo
 
 
@@ -16,9 +16,9 @@ class ConnectionHandler:
     _db_path = None
     _path_algo = None
     _connection_df = None
-    _matrix = None # matrix for path finding
-    higher_df_usage = False # if the df is used by another process
-    weight_updated = False # is the weight updated?
+    _matrix = None  # matrix for path finding
+    higher_df_usage = False  # if the df is used by another process
+    weight_updated = False  # is the weight updated?
 
     def __new__(cls):
         """
@@ -27,17 +27,21 @@ class ConnectionHandler:
         """
         if cls._instance is None:
             cls._instance = super().__new__(cls)
-            config_path = os.path.join('app', 'config', 'phrasaton_config.yaml')
-            
-            with open(config_path, 'r') as file:
+            config_path = os.path.join("app", "config", "phrasaton_config.yaml")
+
+            with open(config_path, "r") as file:
                 config = yaml.safe_load(file)
 
-            cls._instance._db_path = Path(config['database']['connections_db']['file_path'])
+            cls._instance._db_path = Path(
+                config["database"]["connections_db"]["file_path"]
+            )
             cls._instance._db_path.parent.mkdir(parents=True, exist_ok=True)
 
-            if config['phrasaton']['algorithm'] not in ['classic', 'quick']:
-                raise ConfigurationError("The algorithm must be either 'classic' or 'quick'.")
-            cls._instance._path_algo = config['phrasaton']['algorithm']
+            if config["phrasaton"]["algorithm"] not in ["classic", "quick"]:
+                raise ConfigurationError(
+                    "The algorithm must be either 'classic' or 'quick'."
+                )
+            cls._instance._path_algo = config["phrasaton"]["algorithm"]
 
         return cls._instance
 
@@ -52,7 +56,7 @@ class ConnectionHandler:
             return
         self._connection_df = pl.read_parquet(self._db_path)
 
-    def _unset_df(self, update= False) -> None:
+    def _unset_df(self, update=False) -> None:
         """
         Unset the df attribute for memory purposes
 
@@ -70,7 +74,7 @@ class ConnectionHandler:
         :param connections:
         List of lists of connections to initialize the database with
         """
-        if self._connection_df :
+        if self._connection_df:
             raise ConnectionHandlerError("DB Connections already initialized")
         if self._db_path.exists():
             raise ConnectionHandlerError("DB already exists")
@@ -81,8 +85,7 @@ class ConnectionHandler:
         }
 
         (
-            pl
-            .DataFrame(connections, schema=schema)
+            pl.DataFrame(connections, schema=schema)
             .with_columns(pl.lit(1).alias("nb_occurrence"))
             .with_columns(pl.lit(0.0).alias("weight"))
             .to_parquet(self._db_path)
@@ -95,16 +98,20 @@ class ConnectionHandler:
         connection to add (two int representing words ids)
         """
         self._set_df()
-        pattern = pl.col("id_word1") == connection[0] & pl.col("id_word2") == connection[1]
+        pattern = (
+            pl.col("id_word1") == connection[0] & pl.col("id_word2") == connection[1]
+        )
 
         if self._connection_df.filter(pattern).is_empty():
             self._connection_df = pl.concat(
-                pl.DataFrame({
-                    "id_word1": connection[0],
-                    "id_word2": connection[1],
-                    "nb_occurrence": 1,
-                    "weight": 1.0,
-                })
+                pl.DataFrame(
+                    {
+                        "id_word1": connection[0],
+                        "id_word2": connection[1],
+                        "nb_occurrence": 1,
+                        "weight": 1.0,
+                    }
+                )
             )
         else:
             self._connection_df = self._connection_df.with_columns(
@@ -116,7 +123,6 @@ class ConnectionHandler:
             self.weight_updated = False
 
         self._unset_df(True)
-
 
     def get_total_occ(self, id1: int, id2: int = None) -> int:
         """
@@ -131,17 +137,27 @@ class ConnectionHandler:
         self._set_df()
 
         if id2 is None:
-            result = self._connection_df.select(
-                nb=pl.when(pl.col("id_word1") == id1).then(pl.col("nb_occurrence")).otherwise(0)
-            ).sum().item()
-        else:
-            result = self._connection_df.select(
-                nb=(
-                    pl.when(pl.col("id_word1") == id1 & pl.col("id_word2") == id2)
+            result = (
+                self._connection_df.select(
+                    nb=pl.when(pl.col("id_word1") == id1)
                     .then(pl.col("nb_occurrence"))
                     .otherwise(0)
                 )
-            ).sum().item()
+                .sum()
+                .item()
+            )
+        else:
+            result = (
+                self._connection_df.select(
+                    nb=(
+                        pl.when(pl.col("id_word1") == id1 & pl.col("id_word2") == id2)
+                        .then(pl.col("nb_occurrence"))
+                        .otherwise(0)
+                    )
+                )
+                .sum()
+                .item()
+            )
         self._unset_df()
         return result
 
@@ -158,8 +174,7 @@ class ConnectionHandler:
         pattern = pl.col("id_word1") != idw & pl.col("id_word2") != idw
         anti_patern = pl.col("id_word1") != idw & pl.col("id_word2") != idw
         nb_occurrence = (
-            self._connection_df
-            .filter(anti_patern)
+            self._connection_df.filter(anti_patern)
             .select(pl.col("id_word1"))
             .count()
             .item()
@@ -168,7 +183,6 @@ class ConnectionHandler:
 
         self._unset_df(False)
         return nb_occurrence
-
 
     def amplify(self, ids: list[int], amount: int = 1) -> None:
         """
@@ -209,8 +223,7 @@ class ConnectionHandler:
 
             if not self.weight_updated:
                 self._connection_df = self._connection_df.with_columns(
-                    pl.then(1 / pl.col("nb_occurrence"))
-                    .alias("weight")
+                    pl.then(1 / pl.col("nb_occurrence")).alias("weight")
                 )
                 self.weight_updated = True
 
@@ -226,15 +239,12 @@ class ConnectionHandler:
             self._matrix = csr_matrix(
                 (
                     weights.astype(np.float32),
-                    (
-                        rows.astype(np.int32),
-                        cols.astype(np.int32)
-                    )
+                    (rows.astype(np.int32), cols.astype(np.int32)),
                 ),
                 shape=(size, size),
-                dtype=np.float32
+                dtype=np.float32,
             )
 
-        if self._path_algo == 'quick':
-            return dijkstra.quick_dijkstra(self._matrix, start, end)
-        return dijkstra.classic_dijkstra(self._matrix, start, end)
+        if self._path_algo == "quick":
+            return path_algo.quick_dijkstra(self._matrix, start, end)
+        return path_algo.classic_dijkstra(self._matrix, start, end)

@@ -1,7 +1,8 @@
 import heapq
-import numpy as np
 
+import numpy as np
 from scipy.sparse.csgraph import dijkstra
+
 from app.src.exceptions.path_algo_error import PathAlgoError
 
 
@@ -19,10 +20,7 @@ def quick_dijkstra(matrix, start: int, end: int) -> (list[int], float):
     List of words that form a path and the total weight of the path
     """
     distances, predecessors = dijkstra(
-        matrix,
-        directed=True,
-        indices=start,
-        return_predecessors=True
+        matrix, directed=True, indices=start, return_predecessors=True
     )
 
     distance = distances[end]
@@ -95,10 +93,7 @@ def classic_dijkstra(matrix, start: int, end: int) -> (list[int], float):
                 distances[neighbor] = new_dist
                 previous[neighbor] = current
 
-                heapq.heappush(
-                    queue,
-                    (new_dist, neighbor)
-                )
+                heapq.heappush(queue, (new_dist, neighbor))
 
     if not np.isfinite(distances[end]):
         raise PathAlgoError("No path found")
