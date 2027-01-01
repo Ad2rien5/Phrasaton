@@ -5,7 +5,19 @@ from scipy.sparse.csgraph import dijkstra
 from app.src.exceptions.dijkstra_error import DijkstraError
 
 
-def quick_dijkstra(matrix, start: int, end: int):
+def quick_dijkstra(matrix, start: int, end: int) -> (list[int], float):
+    """
+    Dijkstra's algorithm for finding the shortest paths using scipy function
+
+    :param matrix:
+    Scipy sparse matrix containing all available paths
+    :param start:
+    Word to start with
+    :param end:
+    Word to end with
+    :return:
+    List of words that form a path and the total weight of the path
+    """
     distances, predecessors = dijkstra(
         matrix,
         directed=True,
@@ -34,7 +46,19 @@ def quick_dijkstra(matrix, start: int, end: int):
     return path, distance
 
 
-def classic_dijkstra(matrix, start: int, end: int):
+def classic_dijkstra(matrix, start: int, end: int) -> (list[int], float):
+    """
+    Dijkstra's algorithm for finding the shortest paths using python and binary pile
+
+    :param matrix:
+    Scipy sparse matrix containing all available paths
+    :param start:
+    Word to start with
+    :param end:
+    Word to end with
+    :return:
+    List of words that form a path and the total weight of the path
+    """
     copy_matrix = matrix
 
     distances = np.full(copy_matrix.size, np.inf, dtype=np.float64)

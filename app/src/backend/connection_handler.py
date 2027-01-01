@@ -16,11 +16,15 @@ class ConnectionHandler:
     _db_path = None
     _path_algo = None
     _connection_df = None
-    _matrix = None
+    _matrix = None # matrix for path finding
     higher_df_usage = False # if the df is used by another process
     weight_updated = False # is the weight updated?
 
     def __new__(cls):
+        """
+        Singleton class constructor
+        Initialisation with a configuration file
+        """
         if cls._instance is None:
             cls._instance = super().__new__(cls)
             config_path = os.path.join('app', 'config', 'phrasaton_config.yaml')
@@ -38,6 +42,10 @@ class ConnectionHandler:
         return cls._instance
 
     def _set_df(self) -> None:
+        """
+        Initialise the df attribute
+        This limit memory use by removing unnecessary memory usage
+        """
         self._matrix = None
 
         if self._connection_df:
@@ -45,13 +53,23 @@ class ConnectionHandler:
         self._connection_df = pl.read_parquet(self._db_path)
 
     def _unset_df(self, update= False) -> None:
+        """
+        Unset the df attribute for memory purposes
+
+        :param update:
+        If true, update the parquet file with the current df
+        """
         if not self.higher_df_usage:
             if update:
                 self._connection_df.to_parquet(self._db_path)
             self._connection_df = None
 
     def init_db(self, connections: list[list[int]]) -> None:
-
+        """
+        Initialize the database
+        :param connections:
+        List of lists of connections to initialize the database with
+        """
         if self._connection_df :
             raise ConnectionHandlerError("DB Connections already initialized")
         if self._db_path.exists():
@@ -71,6 +89,11 @@ class ConnectionHandler:
         )
 
     def add(self, connection: list[int]) -> None:
+        """
+        Add a connection to the database
+        :param connection:
+        connection to add (two int representing words ids)
+        """
         self._set_df()
         pattern = pl.col("id_word1") == connection[0] & pl.col("id_word2") == connection[1]
 
@@ -96,6 +119,15 @@ class ConnectionHandler:
 
 
     def get_total_occ(self, id1: int, id2: int = None) -> int:
+        """
+        Return the number of occurrences of one word or of a precise connection
+        :param id1:
+        ID of the word to look for
+        :param id2:
+        Second ID of the connection to look for (optional)
+        :return:
+        Number of occurrences
+        """
         self._set_df()
 
         if id2 is None:
@@ -114,6 +146,13 @@ class ConnectionHandler:
         return result
 
     def remove_by_word(self, idw: int) -> int:
+        """
+        Remove a word from the database
+        :param idw:
+        ID of the word to delete
+        :return:
+        Amount of entry deleted
+        """
         self._set_df()
 
         pattern = pl.col("id_word1") != idw & pl.col("id_word2") != idw
@@ -132,6 +171,14 @@ class ConnectionHandler:
 
 
     def amplify(self, ids: list[int], amount: int = 1) -> None:
+        """
+        Amplify connection related to a word
+        Can help if you want to configure the chatbot to only speak about specifics topics
+        :param ids:
+        List of words to amplify
+        :param amount:
+        Amount to amplify with
+        """
         self._set_df()
 
         pattern = pl.col("id_word1").is_in(ids) & pl.col("id_word2").is_in(ids)
@@ -143,10 +190,19 @@ class ConnectionHandler:
         )
         self.weight_updated = False
 
-        self._unset_df(False)
+        self._unset_df(True)
 
     def get_path(self, start: int, end: int) -> list[str]:
+        """
+        Find a path between two words
 
+        :param start:
+        Word to start with
+        :param end:
+        Word to end with
+        :return:
+        List of words that form a path
+        """
         if not self._matrix:
 
             self._set_df()
