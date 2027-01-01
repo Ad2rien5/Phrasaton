@@ -228,10 +228,9 @@ class ConnectionHandler:
             rows = self._connection_df["id_word1"].to_numpy()
             cols = self._connection_df["id_word2"].to_numpy()
             weights = self._connection_df["weight"].to_numpy()
-            
-            size = set(self._connection_df["id_word1"].unique().to_list())
-            size.update(set(self._connection_df["id_word2"].unique().to_list()))
-            size = len(size)
+
+
+            size = self._connection_df.select(pl.max("id_word1", "id_word2")).to_list()
 
             self._unset_df()
 
@@ -243,7 +242,7 @@ class ConnectionHandler:
                     weights.astype(np.float32),
                     (rows.astype(np.int32), cols.astype(np.int32)),
                 ),
-                shape=(size, size),
+                shape=size,
                 dtype=np.float32,
             )
 
