@@ -99,11 +99,12 @@ class ConnectionHandler:
         """
         self._set_df()
         pattern = (
-            pl.col("id_word1") == connection[0] & pl.col("id_word2") == connection[1]
+            (pl.col("id_word1") == connection[0]) & (pl.col("id_word2") == connection[1])
         )
 
         if self._connection_df.filter(pattern).is_empty():
-            self._connection_df = pl.concat(
+            self._connection_df = pl.concat([
+                self._connection_df,
                 pl.DataFrame(
                     {
                         "id_word1": connection[0],
@@ -112,7 +113,7 @@ class ConnectionHandler:
                         "weight": 1.0,
                     }
                 )
-            )
+            ])
         else:
             self._connection_df = self._connection_df.with_columns(
                 pl.when(pattern)
@@ -150,7 +151,7 @@ class ConnectionHandler:
             result = (
                 self._connection_df.select(
                     nb=(
-                        pl.when(pl.col("id_word1") == id1 & pl.col("id_word2") == id2)
+                        pl.when((pl.col("id_word1") == id1) & (pl.col("id_word2") == id2))
                         .then(pl.col("nb_occurrence"))
                         .otherwise(0)
                     )
@@ -171,13 +172,10 @@ class ConnectionHandler:
         """
         self._set_df()
 
-        pattern = pl.col("id_word1") != idw & pl.col("id_word2") != idw
-        anti_patern = pl.col("id_word1") != idw & pl.col("id_word2") != idw
+        pattern = (pl.col("id_word1") != idw) & (pl.col("id_word2") != idw)
         nb_occurrence = (
-            self._connection_df.filter(anti_patern)
-            .select(pl.col("id_word1"))
-            .count()
-            .item()
+            self._connection_df.filter(~pattern)
+            .height
         )
         self._connection_df = self._connection_df.filter(pattern)
 
@@ -228,9 +226,13 @@ class ConnectionHandler:
                 self.weight_updated = True
 
             rows = self._connection_df["id_word1"].to_numpy()
-            cols = self._connection_df["id_word1"].to_numpy()
+            cols = self._connection_df["id_word2"].to_numpy()
             weights = self._connection_df["weight"].to_numpy()
-            size = self._connection_df.shape[0]
+            
+            size = set(self._connection_df["id_word1"].unique().to_list())
+            size.update(set(self._connection_df["id_word2"].unique().to_list()))
+            size = len(size)
+
             self._unset_df()
 
             if np.any(weights < 0):
